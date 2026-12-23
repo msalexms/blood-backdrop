@@ -1,0 +1,248 @@
+/// Backdrops made of coloured glows. Pure functions of the time you pass, so they work with any
+/// way of drawing: ask for `Backdrop.grid` and paint its cells with interpolated colours.
+namespace backdrop
+
+@derive(Copy, Eq, Show)
+pub struct Rgb {
+    r: u8
+    g: u8
+    b: u8
+}
+
+/// One glow. Its place and size are fractions of the area.
+@derive(Copy, Eq, Show)
+pub struct Glow {
+    color: Rgb
+    x: f32
+    y: f32
+    size: f32
+}
+
+pub struct Backdrop {
+    base: Rgb
+    glows: Vec<Glow>
+    /// 0 is still; up to 1 the glows drift, rise and breathe.
+    motion: f32
+}
+
+pub const MAX_GLOWS: u64 = 5
+
+/// The names `preset` knows, the quiet still ones first.
+pub const PRESETS: [str; 8] = ["midnight", "nebula", "ember", "aurora", "sunset", "ocean", "lava", "forest"]
+
+pub fn preset(name: str) -> Option<Backdrop> {
+    let text: str = match name {
+        "midnight" => "#0b0c10 #1a2a44@20,14,62 #1e1a3a@80,84,60 #1c2c46@48,8,45",
+        "nebula" => "#0c0f1c #1e4a84@16,22,75 #502c8e@82,74,75 #303a78@52,12,50 #361e6e@26,82,55",
+        "ember" => "#100c18 #48284c@20,22,70 #6c3a2a@82,74,75 #3e2440@48,14,50",
+        "aurora" => "#080e18 #28d2a0@22,30,55 #5a6eff@75,25,50 #9646dc@55,85,50 motion=35",
+        "sunset" => "#180a16 #ff783c@20,80,55 #eb3c78@70,65,50 #783cc8@60,15,50 motion=30",
+        "ocean" => "#040e1c #1478dc@25,25,60 #14c8d2@80,75,50 #3c50c8@65,20,40 motion=25",
+        "lava" => "#140606 #ff5014@25,70,45 #ffaa28@65,35,40 #dc1e3c@80,80,45 #ff6e1e@40,15,35 motion=75",
+        "forest" => "#08120c #3cb45a@25,30,55 #b4c846@75,70,45 #1e786e@60,15,45 motion=20",
+        _ => return .None,
+    }
+    parse(text)
+}
+
+/// Reads what `Backdrop.text` writes: the base colour, up to five glows as
+/// `#rrggbb@x,y,size` in hundredths of the area, and optionally `motion=0..100`.
+pub fn parse(text: str) -> Option<Backdrop> {
+    let base: Option<Rgb> = .None
+    let glows: Vec<Glow> = []
+    let motion: u64 = 0
+    for raw in text.split(" ") {
+        let word: str = raw.trim()
+        if word.is_empty() {
+            continue
+        }
+        if word.starts_with("motion=") {
+            motion = number(word[7..word.len()], 100)?
+        } else if base.is_none() {
+            base = .Some(color_of(word)?)
+        } else {
+            if glows.len() >= MAX_GLOWS || word.len() < 9 || word.byte(7) != '@' {
+                return .None
+            }
+            let place: Vec<str> = []
+            let spot: str = word[8..word.len()].clone()
+            for part in spot.split(",") {
+                place.push(part.clone())
+            }
+            if place.len() != 3 {
+                return .None
+            }
+            glows.push(Glow {
+                color: color_of(word[0..7])?,
+                x: number(place[0], 100)?.to_f32() / 100.0,
+                y: number(place[1], 100)?.to_f32() / 100.0,
+                size: number(place[2], 200)?.to_f32() / 100.0,
+            })
+        }
+    }
+    let .Some(found) = base else { return .None }
+    .Some(Backdrop { base: found, glows: move glows, motion: motion.to_f32() / 100.0 })
+}
+
+/// `b` as text for a settings file. Places and sizes are rounded to hundredths.
+pub fn Backdrop.text(b: Backdrop) -> str {
+    let out: str = b.base.hex()
+    for g in b.glows {
+        out = "${out} ${g.color.hex()}@${hundredths(g.x)},${hundredths(g.y)},${hundredths(g.size)}"
+    }
+    let m: u64 = hundredths(b.motion)
+    if m == 0 { out } else { "${out} motion=${m}" }
+}
+
+/// A backdrop of three or four related hues; the same `seed` gives the same one.
+pub fn random(seed: u64) -> Backdrop {
+    let x: u64 = seed | 1
+    // The first numbers of a small seed are alike.
+    for _ in 0u64..8 { let _ = draw(mut x) }
+    let hue: f32 = draw(mut x) * 360.0
+    let base: Rgb = hsv(hue, 0.6, 0.09)
+    let glows: Vec<Glow> = []
+    let count: u64 = if draw(mut x) < 0.5 { 3 } else { 4 }
+    for i in 0..count {
+        let turn: f32 = i.to_f32() * (40.0 + draw(mut x) * 50.0)
+        glows.push(Glow {
+            color: hsv(hue + turn, 0.65 + draw(mut x) * 0.3, 0.8 + draw(mut x) * 0.2),
+            x: 0.1 + draw(mut x) * 0.8,
+            y: 0.1 + draw(mut x) * 0.8,
+            size: 0.35 + draw(mut x) * 0.25,
+        })
+    }
+    Backdrop { base, glows: move glows, motion: 0.2 + draw(mut x) * 0.4 }
+}
+
+/// A number from 0 to 1 (xorshift).
+priv fn draw(mut x: u64) -> f32 {
+    x = x ^ (x << 13)
+    x = x ^ (x >> 7)
+    x = x ^ (x << 17)
+    (x % 10000).to_f32() / 10000.0
+}
+
+/// The colours at the corners of `cols` x `rows` equal cells covering `w` x `h`, row by row,
+/// `(cols + 1) * (rows + 1)` in all, `seconds` into the movement. 24 x 16 cells look smooth.
+pub fn Backdrop.grid(b: Backdrop, w: f32, h: f32, cols: u64, rows: u64, seconds: f64) -> Vec<Rgb> {
+    let out: Vec<Rgb> = Vec.with_capacity<Rgb>((cols + 1) * (rows + 1))
+    let spots: Vec<(f32, f32, f32)> = []
+    for i in 0..b.glows.len() {
+        spots.push(b.glow_at(i, w, h, seconds))
+    }
+    for row in 0..rows + 1 {
+        let y: f32 = h * row.to_f32() / std.num.max(rows, 1).to_f32()
+        for col in 0..cols + 1 {
+            let x: f32 = w * col.to_f32() / std.num.max(cols, 1).to_f32()
+            let (r, g, bl): (f32, f32, f32) = (b.base.r.to_f32(), b.base.g.to_f32(), b.base.b.to_f32())
+            for i in 0..spots.len() {
+                let (cx, cy, radius) = spots[i]
+                let a: f32 = strength(x - cx, y - cy, radius)
+                let c: Rgb = b.glows[i].color
+                r += (c.r.to_f32() - r) * a
+                g += (c.g.to_f32() - g) * a
+                bl += (c.b.to_f32() - bl) * a
+            }
+            out.push(Rgb { r: byte_of(r), g: byte_of(g), b: byte_of(bl) })
+        }
+    }
+    out
+}
+
+/// Where glow `i` is and its radius. Each one follows its own slow path: two sines per axis at
+/// unrelated rates, a long rise and fall, and a breath.
+pub fn Backdrop.glow_at(b: Backdrop, i: u64, w: f32, h: f32, seconds: f64) -> (f32, f32, f32) {
+    let g: Glow = b.glows[i]
+    let dim: f32 = std.f32.max(w, h)
+    let x: f32 = g.x * w
+    let y: f32 = g.y * h
+    let radius: f32 = g.size * dim * 0.5
+    let m: f32 = std.f32.max(0.0, std.f32.min(1.0, b.motion))
+    if m <= 0.001 {
+        return (x, y, radius)
+    }
+    let t: f32 = seconds.to_f32() * (0.12 + m * 0.55)
+    let k: f32 = i.to_f32()
+    let dx: f32 = std.f32.sin(t * (0.71 + k * 0.13) + k * 1.7) + 0.5 * std.f32.sin(t * (0.37 + k * 0.07) + k * 4.1)
+    let dy: f32 = std.f32.cos(t * (0.53 + k * 0.11) + k * 2.3) + 0.5 * std.f32.cos(t * (0.29 + k * 0.05) + k * 0.9)
+    let rise: f32 = std.f32.sin(t * (0.21 + k * 0.04) + k * 2.9) * m * 0.16 * h
+    let breath: f32 = 1.0 + 0.12 * m * std.f32.sin(t * (0.43 + k * 0.09) + k)
+    (x + dx * m * 0.07 * dim, y + dy * m * 0.07 * dim + rise, radius * breath)
+}
+
+/// How much of a glow's colour is seen at an offset from its centre: 0 from `radius` on.
+priv fn strength(dx: f32, dy: f32, radius: f32) -> f32 {
+    if radius < 1.0 {
+        return 0.0
+    }
+    let f2: f32 = (dx * dx + dy * dy) / (radius * radius)
+    if f2 >= 1.0 { 0.0 } else { 0.85 * std.f32.exp(-4.0 * f2) * (1.0 - f2 * f2) }
+}
+
+priv fn byte_of(x: f32) -> u8 {
+    std.f32.max(0.0, std.f32.min(255.0, x + 0.5)).to_u8()
+}
+
+priv fn hundredths(x: f32) -> u64 {
+    std.f32.max(0.0, x * 100.0 + 0.5).to_u64()
+}
+
+priv fn Rgb.hex(c: Rgb) -> str {
+    let digits: str = "0123456789abcdef"
+    let out: str = "#"
+    for v in [c.r, c.g, c.b] {
+        let hi: u64 = (v >> 4).to_u64()
+        let lo: u64 = (v & 15).to_u64()
+        out = "${out}${digits[hi..hi + 1]}${digits[lo..lo + 1]}"
+    }
+    out
+}
+
+priv fn color_of(text: str) -> Option<Rgb> {
+    if text.len() != 7 || text.byte(0) != '#' {
+        return .None
+    }
+    let v: [u8; 6] = [0u8; 6]
+    for i in 0u64..6 {
+        let c = text.byte(i + 1)
+        v[i] = if c >= '0' && c <= '9' { c - '0' } else if c >= 'a' && c <= 'f' { c - 'a' + 10 } else if c >= 'A' && c <= 'F' { c - 'A' + 10 } else { return .None }
+    }
+    .Some(Rgb { r: v[0] * 16 + v[1], g: v[2] * 16 + v[3], b: v[4] * 16 + v[5] })
+}
+
+/// A whole number from 0 to `most`.
+priv fn number(text: str, most: u64) -> Option<u64> {
+    if text.is_empty() || text.len() > 3 {
+        return .None
+    }
+    let n: u64 = 0
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c < '0' || c > '9' {
+            return .None
+        }
+        n = n * 10 + (c - '0').to_u64()
+    }
+    if n > most { .None } else { .Some(n) }
+}
+
+/// `hue` in degrees, the rest from 0 to 1.
+priv fn hsv(hue: f32, s: f32, v: f32) -> Rgb {
+    let h: f32 = hue / 60.0
+    while h >= 6.0 { h -= 6.0 }
+    let sector: u64 = h.to_u64()
+    let f: f32 = h - sector.to_f32()
+    let p: f32 = v * (1.0 - s)
+    let q: f32 = v * (1.0 - s * f)
+    let t: f32 = v * (1.0 - s * (1.0 - f))
+    let (r, g, b): (f32, f32, f32) = match sector {
+        0 => (v, t, p),
+        1 => (q, v, p),
+        2 => (p, v, t),
+        3 => (p, q, v),
+        4 => (t, p, v),
+        _ => (v, p, q),
+    }
+    Rgb { r: byte_of(r * 255.0), g: byte_of(g * 255.0), b: byte_of(b * 255.0) }
+}

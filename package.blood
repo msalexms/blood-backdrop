@@ -1,0 +1,6 @@
+/// Soft coloured glows over a dark base that can drift like a lava lamp: ready-made and random
+/// backdrops, a text form for settings files, and the colours to paint. Draws nothing itself.
+Package {
+    name: "backdrop"
+    src: "."
+}
