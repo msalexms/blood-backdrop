@@ -123,6 +123,26 @@ priv fn draw(mut x: u64) -> f32 {
     (x % 10000).to_f32() / 10000.0
 }
 
+/// The colour `degrees` further around the colour wheel, as vivid and as bright.
+pub fn Rgb.turned(c: Rgb, degrees: f32) -> Rgb {
+    let (r, g, b): (f32, f32, f32) = (c.r.to_f32() / 255.0, c.g.to_f32() / 255.0, c.b.to_f32() / 255.0)
+    let most: f32 = std.f32.max(r, std.f32.max(g, b))
+    let span: f32 = most - std.f32.min(r, std.f32.min(g, b))
+    if span <= 0.0 {
+        return c
+    }
+    let sixth: f32 = if most == r {
+        (g - b) / span
+    } else if most == g {
+        (b - r) / span + 2.0
+    } else {
+        (r - g) / span + 4.0
+    }
+    let hue: f32 = sixth * 60.0 + degrees
+    while hue < 0.0 { hue += 360.0 }
+    hsv(hue, span / most, most)
+}
+
 /// The colours at the corners of `cols` x `rows` equal cells covering `w` x `h`, row by row,
 /// `(cols + 1) * (rows + 1)` in all, `seconds` into the movement. 24 x 16 cells look smooth.
 pub fn Backdrop.grid(b: Backdrop, w: f32, h: f32, cols: u64, rows: u64, seconds: f64) -> Vec<Rgb> {
@@ -188,7 +208,8 @@ priv fn hundredths(x: f32) -> u64 {
     std.f32.max(0.0, x * 100.0 + 0.5).to_u64()
 }
 
-priv fn Rgb.hex(c: Rgb) -> str {
+/// `#rrggbb`.
+pub fn Rgb.hex(c: Rgb) -> str {
     let digits: str = "0123456789abcdef"
     let out: str = "#"
     for v in [c.r, c.g, c.b] {
