@@ -2,5 +2,6 @@
 /// backdrops, a text form for settings files, and the colours to paint. Draws nothing itself.
 Package {
     name: "backdrop"
+    version: "0.2.0"
     src: "."
 }
