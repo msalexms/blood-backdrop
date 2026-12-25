@@ -170,6 +170,21 @@ pub fn Backdrop.grid(b: Backdrop, w: f32, h: f32, cols: u64, rows: u64, seconds:
     out
 }
 
+priv fn breath(own: u8, under: u8) -> u8 { ((own.to_u32() * 22 + under.to_u32() * 78) / 100).to_u8() }
+
+/// The backdrop for a program that is `dark` or light and has `base` behind its text. One made for
+/// the other brightness would hide what is written on it, so it takes `base` and only a breath of
+/// its own colours.
+pub fn Backdrop.suited(b: Backdrop, base: Rgb, dark: bool) -> Backdrop {
+    let light = 299 * b.base.r.to_u32() + 587 * b.base.g.to_u32() + 114 * b.base.b.to_u32() >= 128000
+    if light != dark { return b.clone() }
+    let glows: Vec<Glow> = []
+    for g in b.glows {
+        glows.push(Glow { color: Rgb { r: breath(g.color.r, base.r), g: breath(g.color.g, base.g), b: breath(g.color.b, base.b) }, ..g })
+    }
+    Backdrop { base, glows, motion: b.motion }
+}
+
 /// Where glow `i` is and its radius. Each one follows its own slow path: two sines per axis at
 /// unrelated rates, a long rise and fall, and a breath.
 pub fn Backdrop.glow_at(b: Backdrop, i: u64, w: f32, h: f32, seconds: f64) -> (f32, f32, f32) {

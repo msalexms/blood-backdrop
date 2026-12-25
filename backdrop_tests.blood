@@ -74,3 +74,15 @@ test "turning a colour goes around the wheel" {
     let grey = Rgb { r: 9u8, g: 9u8, b: 9u8 }
     assert grey.turned(50.0) == grey
 }
+
+test "a backdrop of the other brightness only leaves a breath of its colours" {
+    let aurora = preset("aurora") ?? random(1u64)
+    let night = Rgb { r: 10u8, g: 10u8, b: 12u8 }
+    let paper = Rgb { r: 240u8, g: 240u8, b: 240u8 }
+    assert aurora.suited(night, true).text() == aurora.text()
+    let on_paper = aurora.suited(paper, false)
+    assert on_paper.base == paper && on_paper.motion == aurora.motion && on_paper.glows.len() == 3u64
+    assert on_paper.glows[0].color == Rgb { r: 196u8, g: 233u8, b: 222u8 } && on_paper.glows[0].x == aurora.glows[0].x
+    assert on_paper.suited(paper, false).text() == on_paper.text()
+    assert on_paper.suited(night, true).base == night
+}

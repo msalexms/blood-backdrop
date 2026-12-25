@@ -25,7 +25,7 @@ In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "backdrop", source: .Git { url: "https://github.com/msalexms/blood-backdrop", tag: "v0.2.0" } }
+    Dep { name: "backdrop", source: .Git { url: "https://github.com/msalexms/blood-backdrop", tag: "v0.3.0" } }
 ]
 ```
 
@@ -70,6 +70,7 @@ The base colour, then up to five glows as `#rrggbb@x,y,size` and optionally `mot
 | `parse(text)`, `Backdrop.text` | From and to the text form |
 | `Backdrop.grid(w, h, cols, rows, seconds)` | The colours at the corners of the cells, row by row |
 | `Backdrop.glow_at(i, w, h, seconds)` | The centre and radius of one glow |
+| `Backdrop.suited(base, dark)` | The same for a light or a dark program: one made for the other brightness takes `base` and only a breath of its colours |
 | `Rgb.turned(degrees)` | The same colour in another hue |
 | `Rgb.hex` | `#rrggbb` |
 | `MAX_GLOWS` | Five |
