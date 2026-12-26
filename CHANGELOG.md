@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+For Blood 0.0.23. It does the same as 0.3.0, which is the one for Blood 0.0.19.
+
 ## 0.3.0
 
 - `Backdrop.suited` adapts a backdrop to a light or a dark program.
