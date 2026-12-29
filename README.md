@@ -2,7 +2,7 @@
 
 # blood-backdrop
 
-[![CI](https://github.com/msalexms/blood-backdrop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/msalexms/blood-backdrop/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/msalexms/blood-backdrop?color=d3202f)](https://github.com/msalexms/blood-backdrop/releases) ![Blood 0.0.23](https://img.shields.io/badge/Blood-0.0.23-d3202f) ![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-grey) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-grey)](LICENSE)
+[![CI](https://github.com/msalexms/blood-backdrop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/msalexms/blood-backdrop/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/msalexms/blood-backdrop?color=d3202f)](https://github.com/msalexms/blood-backdrop/releases) ![Blood 0.0.26](https://img.shields.io/badge/Blood-0.0.26-d3202f) ![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-grey) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-grey)](LICENSE)
 
 **Soft coloured glows over a dark base, for Blood apps.**
 
@@ -19,13 +19,13 @@ Backdrops that stay still or drift like a lava lamp, ready-made or random, with 
 
 ## Install
 
-Requires Blood 0.0.23. With Blood 0.0.19, use [`v0.3.0`](https://github.com/msalexms/blood-backdrop/tree/v0.3.0). Blood is pre-alpha, so expect this library to change with it.
+Requires Blood 0.0.26. With Blood 0.0.23, use [`v0.3.1`](https://github.com/msalexms/blood-backdrop/tree/v0.3.1); with Blood 0.0.19, [`v0.3.0`](https://github.com/msalexms/blood-backdrop/tree/v0.3.0). Blood is pre-alpha, so expect this library to change with it.
 
 In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "backdrop", source: .Git { url: "https://github.com/msalexms/blood-backdrop", tag: "v0.3.1" } }
+    Dep { name: "backdrop", source: .Git { url: "https://github.com/msalexms/blood-backdrop", tag: "v0.3.2" } }
 ]
 ```
 
